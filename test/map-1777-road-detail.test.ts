@@ -1,4 +1,4 @@
-import {createStyle} from './atlas-style';
+import {createStyleWithInspection} from './atlas-style';
 import {
   createPropertyExpression,
   featureFilter,
@@ -50,19 +50,32 @@ const worldClasses: Record<string, readonly string[]> = {
 };
 
 for (const theme of ['light', 'dawn', 'dusk', 'dark']) {
-  const style = createStyle(map1777, {theme, preparedAssets});
+  const {style, inspection} = createStyleWithInspection(map1777, {theme, preparedAssets});
   const line = (id: string) => {
     const layer = style.layers.find((entry) => entry.id === id);
     assert.ok(layer?.type === 'line', id);
     return layer as LineLayerSpecification;
   };
-  // The layer that draws a class at a zoom: from z15, motorways and trunks share casings.
-  const drawnAt = (id: string, zoom: number) => {
-    const own = line(id);
-    if (zoom >= (own.minzoom ?? 0) && zoom < (own.maxzoom ?? 24)) return own;
-    const shared = line(id.replace(/-(?:motorway|trunk)-/u, '-highzoom-major-'));
-    assert.ok(zoom >= (shared.minzoom ?? 0) && zoom < (shared.maxzoom ?? 24), `${id} at z${zoom}`);
-    return shared;
+  // Multiple classes can share the same line, including paths and high-zoom highways.
+  const drawnAt = (roadClass: string, structure: string, phase: string, zoom: number) => {
+    const target = `roads.classes.${roadClass}.${structure}.${phase}`;
+    const paths = ['pathway', 'footway', 'cycleway'];
+    const properties = {
+      class: paths.includes(roadClass) ? 'path' : worldClasses[roadClass]?.[0] ?? roadClass,
+      type: roadClass === 'pathway' ? 'path' : roadClass,
+      link: false,
+      structure,
+    };
+    const layers = inspection.layers
+      .filter(({contributions}) => contributions.some((c) => c.target === target))
+      .map(({index}) => style.layers[index])
+      .filter((layer): layer is LineLayerSpecification =>
+        layer?.type === 'line' &&
+        zoom >= (layer.minzoom ?? 0) && zoom < (layer.maxzoom ?? 24) &&
+        featureFilter(layer.filter).filter({zoom}, {type: 2, properties}),
+      );
+    assert.equal(layers.length, 1, `${target} at z${zoom}`);
+    return layers[0]!;
   };
   const matches = (layer: LineLayerSpecification, properties: Record<string, unknown>) =>
     featureFilter(layer.filter).filter({zoom: 18}, {type: 2, properties});
@@ -79,9 +92,9 @@ for (const theme of ['light', 'dawn', 'dusk', 'dark']) {
       for (const structure of ['surface', 'bridge', 'tunnel']) {
         let previous = 0;
         for (const zoom of [14, 16, 17.156959, 18, 19, 22]) {
-          const fill = drawnAt(`tileflow-road-${structure}-${roadClass}-fill`, zoom);
-          const surface = drawnAt(`tileflow-road-surface-${roadClass}-fill`, zoom);
-          const casing = drawnAt(`tileflow-road-${structure}-${roadClass}-casing`, zoom);
+          const fill = drawnAt(roadClass, structure, 'fill', zoom);
+          const surface = drawnAt(roadClass, 'surface', 'fill', zoom);
+          const casing = drawnAt(roadClass, structure, 'casing', zoom);
           const width = paint(fill, 'line-width', zoom, properties);
           assert.ok(width > previous, `${roadClass} ${structure} must grow at zoom ${zoom}`);
           assert.equal(width, paint(surface, 'line-width', zoom, properties));
@@ -94,7 +107,7 @@ for (const theme of ['light', 'dawn', 'dusk', 'dark']) {
           previous = width;
         }
         for (const zoom of [16, 18, 22]) {
-          const fill = drawnAt(`tileflow-road-${structure}-${roadClass}-fill`, zoom);
+          const fill = drawnAt(roadClass, structure, 'fill', zoom);
           const width = paint(fill, 'line-width', zoom, properties);
           const before = paint(fill, 'line-width', zoom - 0.001, properties);
           const after = paint(fill, 'line-width', zoom + 0.001, properties);
@@ -228,12 +241,12 @@ for (const theme of ['light', 'dawn', 'dusk', 'dark']) {
             for (const property of ['line-opacity', 'line-color'] as const) {
               assert.deepEqual(
                 paint(link, property, zoom, properties),
-                paint(drawnAt(ordinary.id, zoom), property, zoom, carriageway),
+                paint(drawnAt(roadClass, structure, 'fill', zoom), property, zoom, carriageway),
                 `${roadClass} ${structure} ${property}`,
               );
             }
             const width = paint(
-              drawnAt(ordinary.id, zoom),
+              drawnAt(roadClass, structure, 'fill', zoom),
               'line-width',
               zoom,
               carriageway,

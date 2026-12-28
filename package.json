@@ -56,15 +56,15 @@
     "build:watercolor": "tileflow build --config maps/watercolor/tileflow.config.ts --out .tileflow/build/watercolor"
   },
   "peerDependencies": {
-    "@tileflow/core": ">=0.1.0-alpha.48 <0.1.0-beta.0"
+    "@tileflow/core": ">=0.1.0-alpha.70 <0.1.0-beta.0"
   },
   "devDependencies": {
     "@maplibre/maplibre-gl-style-spec": "26.4.4",
     "@maplibre/maplibre-gl-style-spec-v5": "npm:@maplibre/maplibre-gl-style-spec@24.8.5",
-    "@tileflow/core": "0.1.0-alpha.48",
-    "@tileflow/dev": "0.1.0-alpha.43",
+    "@tileflow/core": "0.1.0-alpha.70",
+    "@tileflow/dev": "0.1.0-alpha.63",
     "@types/node": "25.9.2",
-    "tileflow": "0.1.0-alpha.23",
+    "tileflow": "0.1.0-alpha.44",
     "tsup": "8.5.1",
     "tsx": "4.23.12",
     "typescript": "6.0.3"

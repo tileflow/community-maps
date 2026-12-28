@@ -1,5 +1,4 @@
-import {createStyle as compileStyle, type MapLibreStyle} from '@tileflow/core';
-import {createStyleWithInspection as inspectStyle} from '@tileflow/core/build';
+import {createStyle as compileStyle, createStyleWithInspection as inspectStyle, type MapLibreStyle} from '@tileflow/core';
 import type {FilterSpecification} from '@maplibre/maplibre-gl-style-spec-v5';
 
 // Core's portable output intentionally leaves renderer properties open. The atlas tests inspect

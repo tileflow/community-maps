@@ -103,7 +103,7 @@ test(
         `
       import assert from 'node:assert/strict';
       import {writeFile} from 'node:fs/promises';
-      import {createTileflowBuildArtifacts, disposeTileflowBuildArtifacts} from '@tileflow/dev/artifacts';
+      import {createTileflowBuildArtifacts} from '@tileflow/dev/artifacts';
       for (const [name, id, theme, fonts] of [['cyberpunk', 'cyberpunk', 'dark', 2], ['superTileWorld', 'super-tile-world', 'light', 3], ['baedeker','baedeker','light',3], ['map1777','map-1777','light',3], ['siegfried','siegfried','light',4], ['watercolor','watercolor','watercolor',3]]) {
         await writeFile('tileflow.config.ts',
           "import {" + name + "} from '@tileflow/community-maps'; export default " + name + ";");
@@ -118,7 +118,7 @@ test(
           assert.equal(result.assets.filter(file => file.fileName.endsWith('.ttf') || file.fileName.endsWith('.otf')).length, fonts);
           assert.ok(result.assets.some(file => file.fileName.endsWith('sprite.png')));
           if (fonts > 0) assert.ok(result.assets.some(file => file.fileName.startsWith('fonts/licenses/')));
-        } finally { await disposeTileflowBuildArtifacts(result); }
+        } finally { await result.dispose?.(); }
       }
       console.log('Packed maps resolve their icons and fonts.');
     `,

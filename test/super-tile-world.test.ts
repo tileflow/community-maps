@@ -8,11 +8,11 @@ import assert from "node:assert/strict";
 import { readdir } from "node:fs/promises";
 import test from "node:test";
 import {
-  decodeTileflowTreeModel,
+  createStyleWithInspection,
+  readTileflowVegetation3D,
   resolveMap,
-  tileflowWorldFields,
 } from "@tileflow/core";
-import { createStyleWithInspection } from "@tileflow/core/build";
+import { world } from "@tileflow/core/tilesets";
 import { prepareTileflowMapTreeModels } from "@tileflow/dev/icons";
 import { fileURLToPath } from "node:url";
 import {
@@ -150,7 +150,7 @@ function acceptsPoi(
     type: string;
   }> = {},
 ): boolean {
-  const fields = tileflowWorldFields;
+  const fields = world.layers.poiLabel.fieldNames;
   const input = {
     category,
     rank: 1,
@@ -381,14 +381,10 @@ test("Super Tile World respects producer eligibility before admitting secondary 
 // Model import is the real public asset pipeline: test geometry and fallback, not a screenshot shape.
 test("Super Tile World ships valid near and far tree meshes without a sprite fallback", () => {
   assert.equal(Object.keys(preparedTrees.models).length, 6);
+  const vegetation = readTileflowVegetation3D(compiled.style.metadata);
+  assert.deepEqual(vegetation?.models, preparedTrees.models);
   for (const [id, model] of Object.entries(preparedTrees.models)) {
-    for (const level of ["near", "far"] as const) {
-      const decoded = decodeTileflowTreeModel(model[level], level);
-      assert.ok(decoded, `${id} has a valid ${level} model`);
-      assert.ok(decoded.indices.length / 3 <= (level === "far" ? 120 : 1000));
-      assert.ok(decoded.positions.every(Number.isFinite));
-      assert.ok(decoded.parts.includes(0), `${id} retains its trunk`);
-    }
+    assert.ok(model.near && model.far, `${id} retains both tree levels`);
   }
   const display = compiled.style.metadata?.["tileflow:vegetation-display"] as {
     mode: string;

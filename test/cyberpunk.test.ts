@@ -7,11 +7,11 @@ import {
   validateStyleMin,
 } from "@maplibre/maplibre-gl-style-spec";
 import {
+  createStyleWithInspection,
   readTileflowVegetationDisplay,
   resolveMap,
   resolveTileflowVegetationRepresentation,
 } from "@tileflow/core";
-import { createStyleWithInspection } from "@tileflow/core/build";
 import { cyberpunk } from "../src";
 const iconIds = readdirSync(
   new URL("../maps/cyberpunk/assets/icons/", import.meta.url),
@@ -293,6 +293,29 @@ test("Cyberpunk offers capped relief with independent 3D trees and close-up deta
     "Opaque water must cover clipped polygon edges to avoid glowing tile seams",
   );
   assert.deepEqual(validateStyleMin(compiled.style as never), []);
+});
+
+test("Cyberpunk shades schools and universities by their World education class", () => {
+  const compiled = createStyleWithInspection(cyberpunk, {
+    preparedAssets: { icons: { ids: iconIds, sprite: "/icons/cyberpunk" } },
+  });
+  for (const target of ["land.render.sectorWash", "land.render.sectorTrace"]) {
+    const layer = compiledLayerForTarget(compiled, target);
+    assert.ok(layer);
+    const matches = featureFilter(layer.filter as never, target).filter;
+    for (const [category, type, expected] of [
+      ["education", "school", true],
+      ["education", "university", true],
+      ["hospital", "hospital", true],
+      ["residential", "residential", false],
+    ] as const) {
+      assert.equal(
+        matches({ zoom: 15 }, { type: 3, properties: { class: category, type } } as never),
+        expected,
+        `${target} for ${type}`,
+      );
+    }
+  }
 });
 
 test("Cyberpunk overview admits roads by scale and only marks ranked real cities", () => {

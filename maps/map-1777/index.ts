@@ -14,7 +14,6 @@ import {
   renderPass,
   roads,
   type TileflowFillStyle,
-  type TileflowRenderSelector,
   type TileflowRoadClass,
   type TileflowRoadClassStyle,
   type TileflowSymbolStyle,
@@ -26,6 +25,7 @@ import {
   withRenderStack,
   zoom,
 } from '@tileflow/core';
+import {groundClass, type GroundSelector} from '../../src/shared/world-land';
 import {map1777Fonts, map1777Icons} from './assets';
 import {map1777RoadBorder, map1777RoadWidth, withMap1777RoadDetail} from './map-1777-roads';
 import {map1777TimeThemes} from './map-1777-themes';
@@ -251,12 +251,8 @@ function map1777StreetName(style: TileflowSymbolStyle, roadClasses: readonly Til
 // Each mapped field keeps one wash and stroke direction. Missing IDs use the first plate.
 const map1777FieldVariant = expr.modulo(expr.toNumber(expr.id(), 0), 3);
 
-function groundClass(...classes: string[]): TileflowRenderSelector {
-  return {field: 'class', kind: 'in', values: classes};
-}
-
 // The parks and gardens the land module draws as urban parks.
-const urbanParkGround: TileflowRenderSelector = {
+const urbanParkGround: GroundSelector = {
   kind: 'any',
   selectors: [
     {
@@ -286,7 +282,7 @@ const urbanParkGround: TileflowRenderSelector = {
 function landcoverPattern(
   target: string,
   pattern: NonNullable<TileflowFillStyle['pattern']>,
-  ground: TileflowRenderSelector,
+  ground: GroundSelector,
   options: {
     /** Wetlands are an overlay on the ground rather than a ground class. */
     feature?: 'landuse' | 'landuseOverlay';
@@ -306,29 +302,6 @@ function landcoverPattern(
       opacity: zoom.linear([
         [minZoom, 0],
         [minZoom + 1, options.opacity ?? 0.72],
-      ]),
-      pattern,
-    },
-  });
-}
-
-function landusePattern(
-  target: string,
-  pattern: NonNullable<TileflowFillStyle['pattern']>,
-  classes: readonly string[],
-  minZoom: number,
-  opacity: number,
-) {
-  return renderPass({
-    placement: {above: target},
-    feature: 'landuse',
-    renderer: 'fill',
-    selector: {field: 'class', kind: 'in', values: classes},
-    style: {
-      minZoom,
-      opacity: zoom.linear([
-        [minZoom, 0],
-        [minZoom + 1, opacity],
       ]),
       pattern,
     },
@@ -996,12 +969,11 @@ const map1777Day = bindCommunityMapTheme(
             groundClass('wood'),
             {minZoom: 8, opacity: 0.82},
           ),
-          residentialTexture: landusePattern(
+          residentialTexture: landcoverPattern(
             'land.landuse.residential.fill',
             'map-1777-residential',
-            ['residential'],
-            11,
-            0.5,
+            groundClass('residential'),
+            {minZoom: 11, opacity: 0.5},
           ),
         },
       ),
@@ -1109,7 +1081,7 @@ const map1777Day = bindCommunityMapTheme(
             construction: {
               // Works have their own ink plates below live roads. Disable the
               // inherited conditional dash so solid roads use the solid-line shader.
-              enabled: false,
+              apply: false,
             },
             indoor: {
               surface: {
