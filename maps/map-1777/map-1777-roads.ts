@@ -107,10 +107,10 @@ const restrictedAccess = expr.all(
 );
 
 function roadSelector(
-  roads: TileflowRenderSelector,
+  roads: TileflowRenderSelector<'road'>,
   structure: 'surface' | 'bridge',
-  extra: readonly TileflowRenderSelector[] = [],
-): TileflowRenderSelector {
+  extra: readonly TileflowRenderSelector<'road'>[] = [],
+): TileflowRenderSelector<'road'> {
   return {
     kind: 'all',
     selectors: [
@@ -142,7 +142,7 @@ export function withMap1777RoadDetail(
   const detail: Record<string, TileflowNamedRenderStack[string]> = {};
   for (const roadClass of carriageways) {
     const road = module.classes?.[roadClass];
-    if (!road || road.enabled === false) continue;
+    if (!road || road.visible === false) continue;
     const width = (border: number) => {
       const stops = map1777RoadWidth(roadClass, border).stops.map(([z, base]) => {
         return [

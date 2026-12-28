@@ -347,6 +347,8 @@ export function buildTrees() {
         const parts = tree(form, far),
           triangles = parts.reduce((sum, m) => sum + m.indices.length / 3, 0);
         assert.ok(triangles <= (far ? 120 : 1000));
+        assert.ok(parts.some((part) => part.material === "bark" && part.indices.length > 0));
+        for (const part of parts) assert.ok(part.positions.every(Number.isFinite));
         return {
           name: `stw-${form}${far ? ".far" : ""}.glb`,
           bytes: glb(parts, form),

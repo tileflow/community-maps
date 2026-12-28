@@ -17,6 +17,7 @@ import {
   type TileflowLineJoin,
   type TileflowLineStyle,
   type TileflowNamedRenderStack,
+  type TileflowRenderFeature,
   type TileflowRenderSelector,
   type TileflowRoadClassStyle,
   token,
@@ -1183,7 +1184,7 @@ function cyberpunkLabelRenderStack(): TileflowNamedRenderStack {
 }
 
 function cyberpunkSettlementRenderStack(): TileflowNamedRenderStack {
-  const cityRank = (rank: number): TileflowRenderSelector => ({
+  const cityRank = (rank: number): TileflowRenderSelector<"placeLabel"> => ({
     kind: "all",
     selectors: [
       { kind: "geometry", geometry: "point" },
@@ -1217,7 +1218,7 @@ function cyberpunkSettlementRenderStack(): TileflowNamedRenderStack {
       },
     ],
   });
-  const selector: TileflowRenderSelector = {
+  const selector: TileflowRenderSelector<"placeLabel"> = {
     kind: "step",
     fallback: cityRank(2),
     stops: [
@@ -1328,16 +1329,18 @@ function cyberpunkPathRenderStack(): TileflowNamedRenderStack {
   );
 }
 
+// Some editions omit importance_tier on roads. Probe it before the comparison
+// and fall back to the class hierarchy when only the standard fields exist.
 function cyberpunkRoadImportanceSelector(
   minimum: 1 | 2 | 3 | 4,
   unobstructed: boolean,
 ): TileflowRenderSelector {
-  const legacyClasses = {
+  const legacyClasses = ({
     4: ["motorway", "trunk"],
     1: ["motorway", "trunk", "primary", "secondary", "tertiary"],
     2: ["motorway", "trunk", "primary", "secondary"],
     3: ["motorway", "trunk", "primary"],
-  }[minimum];
+  } as const)[minimum];
   return {
     kind: "all",
     selectors: [
@@ -1391,7 +1394,7 @@ function cyberpunkRoadImportanceSelector(
               value: "tunnel",
               fallback: "",
             },
-          ] satisfies TileflowRenderSelector[])
+          ] satisfies TileflowRenderSelector<"road">[])
         : []),
     ],
   };
@@ -1453,7 +1456,7 @@ function cyberpunkPrincipalRoadRenderStack(): TileflowNamedRenderStack {
     ],
   });
   return {
-    principalNeonAura: renderPass({
+    principalNeonAura: renderPass<TileflowRenderFeature>({
       placement: { above: "roads.classes.motorway.surface.fill" },
       feature: "road",
       renderer: "line",
@@ -1495,7 +1498,7 @@ function cyberpunkPrincipalRoadRenderStack(): TileflowNamedRenderStack {
         ),
       },
     }),
-    principalNeonGlow: renderPass({
+    principalNeonGlow: renderPass<TileflowRenderFeature>({
       placement: { above: "roads.render.principalNeonAura" },
       feature: "road",
       renderer: "line",
@@ -1540,7 +1543,7 @@ function cyberpunkPrincipalRoadRenderStack(): TileflowNamedRenderStack {
         ),
       },
     }),
-    principalNeonCore: renderPass({
+    principalNeonCore: renderPass<TileflowRenderFeature>({
       placement: { above: "roads.render.principalNeonGlow" },
       feature: "road",
       renderer: "line",
@@ -1580,7 +1583,7 @@ function cyberpunkPrincipalRoadRenderStack(): TileflowNamedRenderStack {
 
 function cyberpunkBuildingImportanceSelector(
   minimum: 2 | 3,
-): TileflowRenderSelector {
+): TileflowRenderSelector<"building"> {
   return {
     kind: "all",
     selectors: [
@@ -1785,7 +1788,7 @@ function cyberpunkBuildingRenderStack(): TileflowNamedRenderStack {
 function cyberpunkPoiSelector(
   maxRank: number,
   maxSize: number,
-): TileflowRenderSelector {
+): TileflowRenderSelector<"poiLabel"> {
   return {
     kind: "all",
     selectors: [
@@ -1830,7 +1833,7 @@ function cyberpunkPoiSelector(
 
 function cyberpunkDestinationRenderStack(): TileflowNamedRenderStack {
   // City scale shows anchors; local destinations enter only as streets separate.
-  const cityAnchor: TileflowRenderSelector = {
+  const cityAnchor: TileflowRenderSelector<"poiLabel"> = {
     kind: "all",
     selectors: [
       cyberpunkPoiSelector(1, 16),
@@ -1865,7 +1868,7 @@ function cyberpunkDestinationRenderStack(): TileflowNamedRenderStack {
       },
     ],
   };
-  const hudPoiSelector: TileflowRenderSelector = {
+  const hudPoiSelector: TileflowRenderSelector<"poiLabel"> = {
     kind: "step",
     fallback: cityAnchor,
     stops: [
@@ -1879,7 +1882,7 @@ function cyberpunkDestinationRenderStack(): TileflowNamedRenderStack {
       { zoom: 17, selector: cyberpunkPoiSelector(2, 16) },
     ],
   };
-  const lightSelector: TileflowRenderSelector = {
+  const lightSelector: TileflowRenderSelector<"poiLabel"> = {
     kind: "all",
     selectors: [
       cyberpunkPoiSelector(1, 16),
@@ -2099,11 +2102,7 @@ function cyberpunkLandRenderStack(): TileflowNamedRenderStack {
               "industrial",
               "railway",
               "education",
-              "school",
-              "university",
               "hospital",
-              "medical",
-              "government",
             ],
           },
         ],
@@ -2118,8 +2117,8 @@ function cyberpunkLandRenderStack(): TileflowNamedRenderStack {
               value: "#35152F",
             },
             { labels: ["industrial", "railway"], value: "#29272C" },
-            { labels: ["education", "school", "university"], value: "#22203F" },
-            { labels: ["hospital", "medical"], value: "#321D30" },
+            { labels: "education", value: "#22203F" },
+            { labels: "hospital", value: "#321D30" },
           ],
           "#142D39",
         ),
@@ -2172,10 +2171,7 @@ function cyberpunkLandRenderStack(): TileflowNamedRenderStack {
               "retail",
               "industrial",
               "education",
-              "school",
-              "university",
               "hospital",
-              "medical",
             ],
             fallback: "",
           },
@@ -2192,11 +2188,11 @@ function cyberpunkLandRenderStack(): TileflowNamedRenderStack {
             },
             { labels: ["industrial", "railway"], value: "#BC915B" },
             {
-              labels: ["hospital", "medical"],
+              labels: "hospital",
               value: cyberpunkPalette.destinationInk,
             },
             {
-              labels: ["education", "school", "university"],
+              labels: "education",
               value: cyberpunkPalette.destinationInk,
             },
           ],
@@ -2997,7 +2993,7 @@ export const cyberpunk = bindCommunityMapTheme(
             indoor: {
               surface: { casing: { dash: [1, 0] }, fill: { dash: [1, 0] } },
             },
-            ramp: { enabled: false },
+            ramp: { apply: false },
             unpaved: {
               surface: {
                 casing: {
@@ -3054,11 +3050,11 @@ export const cyberpunk = bindCommunityMapTheme(
             },
           },
           serviceTypes: {
-            alley: { enabled: false },
-            crossover: { enabled: false },
-            driveway: { enabled: false },
-            parkingAisle: { enabled: false },
-            yard: { enabled: false },
+            alley: { apply: false },
+            crossover: { apply: false },
+            driveway: { apply: false },
+            parkingAisle: { apply: false },
+            yard: { apply: false },
           },
           sidewalks: {
             outline: { visible: false },

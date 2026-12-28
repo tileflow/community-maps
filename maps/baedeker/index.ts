@@ -12,7 +12,6 @@ import {
   poi,
   renderPass,
   roads,
-  type TileflowRenderSelector,
   type TileflowRoadClassStyle,
   type TileflowSymbolStyle,
   transit,
@@ -21,6 +20,7 @@ import {
   withRenderStack,
   zoom,
 } from '@tileflow/core';
+import {groundClass, type GroundSelector} from '../../src/shared/world-land';
 import {baedekerFonts, baedekerIcons} from './assets';
 import {bindCommunityMapTheme, defineCommunityTheme} from '../../src/shared/theme-helpers';
 
@@ -155,12 +155,8 @@ const baedekerPathLabel = {
   },
 } satisfies TileflowSymbolStyle;
 
-function groundClass(...classes: string[]): TileflowRenderSelector {
-  return {field: 'class', kind: 'in', values: classes};
-}
-
 // Gardens without flowerbeds, which the land module draws apart.
-const gardenGround: TileflowRenderSelector = {
+const gardenGround: GroundSelector = {
   kind: 'all',
   selectors: [
     groundClass('garden'),
@@ -169,7 +165,7 @@ const gardenGround: TileflowRenderSelector = {
 };
 
 // The parks and gardens the land module draws as urban parks.
-const urbanParkGround: TileflowRenderSelector = {
+const urbanParkGround: GroundSelector = {
   kind: 'any',
   selectors: [
     {
@@ -193,7 +189,7 @@ const urbanParkGround: TileflowRenderSelector = {
 function landcoverPattern(
   target: string,
   pattern: string,
-  ground: TileflowRenderSelector,
+  ground: GroundSelector,
   options: {
     /** Wetlands are an overlay on the ground rather than a ground class. */
     feature?: 'landuse' | 'landuseOverlay';
@@ -213,29 +209,6 @@ function landcoverPattern(
       opacity: zoom.linear([
         [minZoom, 0],
         [minZoom + 1, options.opacity ?? 0.72],
-      ]),
-      pattern,
-    },
-  });
-}
-
-function landusePattern(
-  target: string,
-  pattern: string,
-  classes: readonly string[],
-  minZoom: number,
-  opacity: number,
-) {
-  return renderPass({
-    placement: {above: target},
-    feature: 'landuse',
-    renderer: 'fill',
-    selector: {field: 'class', kind: 'in', values: classes},
-    style: {
-      minZoom,
-      opacity: zoom.linear([
-        [minZoom, 0],
-        [minZoom + 1, opacity],
       ]),
       pattern,
     },
@@ -836,12 +809,11 @@ export const baedeker = bindCommunityMapTheme(
             groundClass('wood'),
             {minZoom: 9, opacity: 0.5},
           ),
-          residentialTexture: landusePattern(
+          residentialTexture: landcoverPattern(
             'land.landuse.residential.fill',
             'baedeker-residential',
-            ['residential'],
-            11,
-            0.58,
+            groundClass('residential'),
+            {minZoom: 11, opacity: 0.58},
           ),
         },
       ),

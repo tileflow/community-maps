@@ -2,11 +2,7 @@ import assert from 'node:assert/strict';
 import {readdir} from 'node:fs/promises';
 import test from 'node:test';
 import {validateStyleMin} from '@maplibre/maplibre-gl-style-spec';
-import {
-  auditTileflowMapThemeValues,
-  createStyle,
-  resolveMap,
-} from '@tileflow/core';
+import {createStyleResult, resolveMap} from '@tileflow/core';
 import {watercolor, watercolorFonts, watercolorIcons} from '../src';
 
 test('Watercolor compiles independently as one top-down appearance with a globe and no scene resources', async () => {
@@ -17,7 +13,6 @@ test('Watercolor compiles independently as one top-down appearance with a globe 
   assert.deepEqual(resolved.icons, [watercolorIcons]);
   assert.deepEqual(Object.keys(resolved.themes), ['watercolor']);
   assert.equal(resolved.timeOfDay, undefined);
-  assert.deepEqual(auditTileflowMapThemeValues(resolved), []);
 
   const files = await readdir(
     new URL('../maps/watercolor/assets/icons/', import.meta.url),
@@ -25,9 +20,12 @@ test('Watercolor compiles independently as one top-down appearance with a globe 
   const ids = files.map((file) =>
     file.replace(/(?:\.pattern)?\.(?:svg|png)$/u, ''),
   );
-  const style = createStyle(watercolor, {
+  const result = createStyleResult(watercolor, {
     preparedAssets: {icons: {ids, sprite: '/watercolor/sprite'}},
   });
+  assert.ok(result.ok);
+  assert.deepEqual(result.diagnostics.filter(({phase}) => phase === 'theme-audit'), []);
+  const {style} = result;
   assert.deepEqual(validateStyleMin(style as never), []);
   assert.deepEqual(style.projection, {type: 'globe'});
   assert.equal(style.sky, undefined);

@@ -11,7 +11,6 @@ import {
   refineRenderTarget,
   renderPass,
   roads,
-  type TileflowRenderSelector,
   type TileflowRoadClassStyle,
   type TileflowSymbolStyle,
   type TileflowThemeImageValue,
@@ -21,6 +20,7 @@ import {
   withRenderStack,
   zoom,
 } from '@tileflow/core';
+import {type GroundClass, type GroundSelector} from '../../src/shared/world-land';
 import {siegfriedFonts, siegfriedIcons} from './assets';
 import {siegfriedThemes, siegfriedVisual} from './siegfried-themes';
 import {siegfriedPoi} from './siegfried-poi';
@@ -196,18 +196,18 @@ function omitLandformElevationUnit(
 
 /** Ground classes, narrowed by their OSM value (`type`) when given. */
 function landcoverFilter(
-  classes: readonly string[],
+  classes: readonly GroundClass[],
   options: {
     excludeTypes?: readonly string[];
     types?: readonly string[];
   } = {},
-): TileflowRenderSelector {
+): GroundSelector {
   const classSelector = {
     field: 'class',
     kind: 'in',
     values: classes,
-  } as const satisfies TileflowRenderSelector;
-  const selectors: TileflowRenderSelector[] = [classSelector];
+  } as const satisfies GroundSelector;
+  const selectors: GroundSelector[] = [classSelector];
   if (options.types) {
     selectors.push({field: 'type', kind: 'in', values: options.types});
   }
@@ -225,7 +225,7 @@ function landcoverFilter(
 function landcoverPattern(
   target: string,
   pattern: TileflowThemeImageValue,
-  classes: readonly string[],
+  classes: readonly GroundClass[],
   options: {
     excludeTypes?: readonly string[];
     /** Wetlands are an overlay on the ground rather than a ground class. */
@@ -259,7 +259,7 @@ function landcoverPattern(
 function postContourLandcoverPattern(
   target: string,
   pattern: TileflowThemeImageValue,
-  classes: readonly string[],
+  classes: readonly GroundClass[],
   options: {
     excludeTypes?: readonly string[];
     minZoom: number;
@@ -267,7 +267,7 @@ function postContourLandcoverPattern(
     types?: readonly string[];
   },
 ) {
-  return renderPass({
+  return renderPass<'landuse' | 'landuseOverlay'>({
     placement: {above: target},
     feature: 'landuse',
     renderer: 'fill',
@@ -790,7 +790,7 @@ export const siegfried = bindCommunityMapTheme(
               fill: {dash: [2, 1], opacity: 0.46},
             },
           },
-          indoor: {enabled: false},
+          indoor: {apply: false},
           unpaved: {
             surface: {
               casing: {dash: [3, 1.5], opacity: 0.52},

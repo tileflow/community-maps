@@ -69,18 +69,18 @@ const bold = "Pixelify Sans SemiBold";
 const title = "Tile World Arcade Regular";
 const fallback = token.font("fallback");
 
-const polygon: TileflowRenderSelector = {
+const polygon: TileflowRenderSelector<"landuse"> = {
   kind: "geometry",
   geometry: "polygon",
 };
-const parkSelector: TileflowRenderSelector = {
+const parkSelector: TileflowRenderSelector<"landuse"> = {
   kind: "all",
   selectors: [
     polygon,
     { kind: "in", field: "class", values: ["park", "garden"] },
   ],
 };
-const woodSelector: TileflowRenderSelector = {
+const woodSelector: TileflowRenderSelector<"landuse"> = {
   kind: "in",
   field: "class",
   values: ["wood"],

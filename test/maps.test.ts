@@ -5,10 +5,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { createStyle, defineMap, resolveMap } from "@tileflow/core";
-import {
-  createTileflowBuildArtifacts,
-  disposeTileflowBuildArtifacts,
-} from "@tileflow/dev/artifacts";
+import { createTileflowBuildArtifacts } from "@tileflow/dev/artifacts";
 import { prepareTileflowMapTreeModels } from "@tileflow/dev/icons";
 import { cyberpunk, superTileWorld } from "../src";
 
@@ -113,7 +110,7 @@ for (const map of [cyberpunk, superTileWorld]) {
         /\/Users\/|node_modules|neon-grid|matrix/iu,
       );
     } finally {
-      await disposeTileflowBuildArtifacts(artifacts);
+      await artifacts.dispose?.();
     }
   });
 }
